@@ -92,6 +92,80 @@ const journey = asyncHandler(async (req, res) => {
   return success(res, items);
 });
 
+
+/**
+ * Curated public profile export for external profile integrations (e.g. GitHub README).
+ * Reads only published records and deliberately excludes private contact fields
+ * such as the profile phone number and all admin-only collections.
+ */
+const githubProfile = asyncHandler(async (req, res) => {
+  const [
+    profile,
+    about,
+    skills,
+    projects,
+    education,
+    experience,
+    publications,
+    certifications,
+    achievements,
+    socialLinks,
+  ] = await Promise.all([
+    M.Profile.findOne({ key: 'profile' })
+      .select('name logoText designation roles tagline heroIntro image resumeUrl companyUrl companyLabel email location availability')
+      .lean(),
+    M.About.findOne({ key: 'about' })
+      .select('heading subtitle biography interests')
+      .lean(),
+    M.Skill.find({ visible: true })
+      .select('name category icon order')
+      .sort('category order name')
+      .lean(),
+    M.Project.find({ visible: true })
+      .select('title slug description image technologies category githubUrl liveUrl featured order')
+      .sort('order -featured createdAt')
+      .lean(),
+    M.Education.find({ visible: true, category: 'education' })
+      .select('category title institution dateDisplay description grade location certificateUrl order')
+      .sort('order createdAt')
+      .lean(),
+    M.Experience.find({ visible: true })
+      .select('position organization employmentType dateDisplay location description skills certificateUrl order')
+      .sort('order -startDate')
+      .lean(),
+    M.Publication.find({ visible: true })
+      .select('title authors publication type yearDisplay abstract doi researchGateUrl scholarUrl pdfUrl order')
+      .sort('order -date')
+      .lean(),
+    M.Certification.find({ visible: true })
+      .select('title issuer dateDisplay description certificateUrl verificationUrl order')
+      .sort('order -date')
+      .lean(),
+    M.Achievement.find({ visible: true })
+      .select('title description issuer yearDisplay order')
+      .sort('order -date')
+      .lean(),
+    M.SocialLink.find({ visible: true })
+      .select('platform url icon order')
+      .sort('order')
+      .lean(),
+  ]);
+
+  return success(res, {
+    profile,
+    about,
+    skills,
+    projects,
+    education,
+    experience,
+    publications,
+    certifications,
+    achievements,
+    socialLinks,
+    generatedAt: new Date().toISOString(),
+  }, 'GitHub profile data exported');
+});
+
 module.exports = {
   profile,
   about,
@@ -109,4 +183,6 @@ module.exports = {
   socialLinks,
   navigation,
   settings,
+  githubProfile,
 };
+

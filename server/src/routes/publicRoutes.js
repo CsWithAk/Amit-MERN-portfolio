@@ -6,6 +6,7 @@ const { contactLimiter } = require('../middleware/rateLimit');
 const router = express.Router();
 
 router.get('/profile', P.profile);
+router.get('/github-profile', P.githubProfile);
 router.get('/about', P.about);
 router.get('/education', P.education);
 router.get('/journey', P.journey);
